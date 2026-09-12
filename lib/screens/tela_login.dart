@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
-import '../dao/usuario_dao.dart';
+import '../api/usuario_api.dart';
 import '../shared_prefs/shared_prefs.dart';
 
 class TelaLogin extends StatefulWidget {
@@ -30,7 +30,8 @@ class _TelaLoginState extends State<TelaLogin> {
       _isLoading = true;
     });
 
-    bool isAuth = await UserDao().login(email, password);
+    final usuarios = await UsuarioApi().listarUsuarios();
+    bool isAuth = usuarios.any((u) => u.email == email && u.senha == password);
 
     if (!mounted) return;
     setState(() {
@@ -75,23 +76,13 @@ class _TelaLoginState extends State<TelaLogin> {
       _isLoading = true;
     });
 
-    bool criou = await UserDao().criarConta(email, password);
-
-    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Criação de conta não suportada pela Fake API.')),
+    );
     setState(() {
       _isLoading = false;
     });
-
-    if (criou) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Conta criada com sucesso! Fazendo login...')),
-      );
-      _fazerLogin();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Este e-mail já está cadastrado.')),
-      );
-    }
+    return;
   }
 
   @override

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'compras_faltantes_delivery.dart';
-import '../dao/alimento_dao.dart';
+import '../api/alimentos_api.dart';
 import '../models/alimento.dart';
 
 class TelaListagemAlimentos extends StatefulWidget {
@@ -11,13 +11,13 @@ class TelaListagemAlimentos extends StatefulWidget {
 }
 
 class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
-  final AlimentoDao _dao = AlimentoDao();
+  final AlimentoApi _api = AlimentoApi();
   late Future<List<Alimento>> futureLista;
 
   @override
   void initState() {
     super.initState();
-    futureLista = _dao.listarTodos();
+    futureLista = _api.listarAlimentos();
   }
 
   @override

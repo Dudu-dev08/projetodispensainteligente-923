@@ -15,7 +15,7 @@ class Mercado {
 
   factory Mercado.fromMap(Map<String, dynamic> map) {
     return Mercado(
-      id: map['id'],
+      id: map['id'] != null ? int.tryParse(map['id'].toString()) : null,
       nome: map['nome'],
       endereco: map['endereco'],
     );

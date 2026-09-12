@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../dao/mercado_dao.dart';
+import '../api/mercados_api.dart';
 import '../models/mercado.dart';
 
 class TelaMercadosDisponiveis extends StatefulWidget {
@@ -10,13 +10,13 @@ class TelaMercadosDisponiveis extends StatefulWidget {
 }
 
 class _TelaMercadosDisponiveisState extends State<TelaMercadosDisponiveis> {
-  final MercadoDao _dao = MercadoDao();
+  final MercadoApi _api = MercadoApi();
   late Future<List<Mercado>> futureLista;
 
   @override
   void initState() {
     super.initState();
-    futureLista = _dao.listarTodos();
+    futureLista = _api.listarMercados();
   }
 
   @override

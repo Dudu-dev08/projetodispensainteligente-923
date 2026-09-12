@@ -17,7 +17,7 @@ class Alimento {
 
   factory Alimento.fromMap(Map<String, dynamic> map) {
     return Alimento(
-      id: map['id'],
+      id: map['id'] != null ? int.tryParse(map['id'].toString()) : null,
       nome: map['nome'],
       validade: map['validade'],
       status: map['status'],
