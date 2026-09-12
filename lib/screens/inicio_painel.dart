@@ -1,8 +1,24 @@
 import 'package:flutter/material.dart';
 import 'dicas_da_inteligencia.dart';
+import '../api/clima_api.dart';
+import '../models/clima.dart';
 
-class TelaInicioPainel extends StatelessWidget {
+class TelaInicioPainel extends StatefulWidget {
   const TelaInicioPainel({Key? key}) : super(key: key);
+
+  @override
+  State<TelaInicioPainel> createState() => _TelaInicioPainelState();
+}
+
+class _TelaInicioPainelState extends State<TelaInicioPainel> {
+  final ClimaApi _climaApi = ClimaApi();
+  late Future<Clima?> futureClima;
+
+  @override
+  void initState() {
+    super.initState();
+    futureClima = _climaApi.buscarClimaAtual();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +34,124 @@ class TelaInicioPainel extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
+            // Card de Clima Atual
+            FutureBuilder<Clima?>(
+              future: futureClima,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Container(
+                    margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1E00C8), Color(0xFF4A3AFF)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(8.0),
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      ),
+                    ),
+                  );
+                }
+                if (snapshot.hasError || snapshot.data == null) {
+                  return const SizedBox.shrink();
+                }
+                final clima = snapshot.data!;
+                return Container(
+                  margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1E00C8), Color(0xFF4A3AFF)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF1E00C8).withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        clima.iconeClima,
+                        style: const TextStyle(fontSize: 40),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '🌡️ CLIMA ATUAL',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white70,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${clima.temperatura.toStringAsFixed(1)}°C',
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            Text(
+                              clima.descricaoClima,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            '💨 Vento',
+                            style: TextStyle(fontSize: 11, color: Colors.white70),
+                          ),
+                          Text(
+                            '${clima.velocidadeVento.toStringAsFixed(1)} km/h',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: _corAlertaClima(clima.temperatura),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _textoAlertaClima(clima.temperatura),
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            // Card de alerta de alimentos
             Container(
               margin: const EdgeInsets.all(16.0),
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -65,6 +199,20 @@ class TelaInicioPainel extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _corAlertaClima(double temperatura) {
+    if (temperatura >= 30) return Colors.red;
+    if (temperatura >= 25) return Colors.orange;
+    if (temperatura >= 15) return Colors.green;
+    return Colors.blue;
+  }
+
+  String _textoAlertaClima(double temperatura) {
+    if (temperatura >= 30) return '⚠️ Cuidado com alimentos!';
+    if (temperatura >= 25) return '🔶 Atenção ao armazenamento';
+    if (temperatura >= 15) return '✅ Clima ideal';
+    return '❄️ Clima frio';
   }
 
   Widget _construirGraficoBarras() {

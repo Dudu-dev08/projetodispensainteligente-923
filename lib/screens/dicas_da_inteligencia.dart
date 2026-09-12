@@ -1,7 +1,23 @@
 import 'package:flutter/material.dart';
+import '../api/receita_api.dart';
+import '../models/receita.dart';
 
-class TelaDicasDaInteligencia extends StatelessWidget {
+class TelaDicasDaInteligencia extends StatefulWidget {
   const TelaDicasDaInteligencia({Key? key}) : super(key: key);
+
+  @override
+  State<TelaDicasDaInteligencia> createState() => _TelaDicasDaInteligenciaState();
+}
+
+class _TelaDicasDaInteligenciaState extends State<TelaDicasDaInteligencia> {
+  final ReceitaApi _api = ReceitaApi();
+  late Future<List<Receita>> futureReceitas;
+
+  @override
+  void initState() {
+    super.initState();
+    futureReceitas = _api.buscarReceitasPorIngrediente('chicken');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,39 +71,126 @@ class TelaDicasDaInteligencia extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E00C8).withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF1E00C8).withOpacity(0.3)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Row(
-                      children: [
-                        Icon(Icons.restaurant, color: Color(0xFF1E00C8)),
-                        SizedBox(width: 8),
-                        Text('Receita Sugerida!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E00C8))),
-                      ],
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'Arroz de Forno Cremoso com Frango',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Aproveitando seus ingredientes, você pode desfiar o frango, misturar com o arroz já cozido, picar os tomates para dar frescor e criar um creme com o leite e os ovos para gratinar!',
-                      style: TextStyle(height: 1.5, color: Colors.black87),
-                    ),
-                  ],
-                ),
+              FutureBuilder<List<Receita>>(
+                future: futureReceitas,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(32.0),
+                      child: Center(child: CircularProgressIndicator(color: Color(0xFF1E00C8))),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Erro ao carregar receitas: ${snapshot.error}',
+                              style: const TextStyle(color: Colors.red),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final receitas = snapshot.data ?? [];
+                  if (receitas.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.all(32.0),
+                      child: Text('Nenhuma receita encontrada.'),
+                    );
+                  }
+                  return Column(
+                    children: receitas.take(5).map((receita) => _construirCardReceita(receita)).toList(),
+                  );
+                },
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _construirCardReceita(Receita receita) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E00C8).withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF1E00C8).withOpacity(0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: const [
+              Icon(Icons.restaurant, color: Color(0xFF1E00C8)),
+              SizedBox(width: 8),
+              Text('Receita Sugerida!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E00C8))),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (receita.imagemUrl.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                receita.imagemUrl,
+                height: 180,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  height: 180,
+                  color: Colors.grey.shade200,
+                  child: const Center(child: Icon(Icons.broken_image, size: 48, color: Colors.grey)),
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            receita.nome,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E00C8),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(receita.categoria, style: const TextStyle(color: Colors.white, fontSize: 11)),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.orange,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(receita.area, style: const TextStyle(color: Colors.white, fontSize: 11)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            receita.instrucoes.length > 300
+                ? '${receita.instrucoes.substring(0, 300)}...'
+                : receita.instrucoes,
+            style: const TextStyle(height: 1.5, color: Colors.black87),
+          ),
+        ],
       ),
     );
   }
