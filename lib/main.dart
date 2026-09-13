@@ -5,17 +5,15 @@ import 'screens/listagem_alimentos.dart';
 import 'screens/colocar_novo_produto.dart';
 import 'screens/configs_notificacoes.dart';
 import 'screens/tela_login.dart';
-import 'shared_prefs/shared_prefs.dart';
+import 'screens/splash_page.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final bool logado = await SharedPrefs().getUserStatus();
-  runApp(MeuApp(telaInicial: logado ? const NavegacaoPrincipal() : const TelaLogin()));
+  runApp(const MeuApp());
 }
 
 class MeuApp extends StatelessWidget {
-  final Widget telaInicial;
-  const MeuApp({super.key, required this.telaInicial});
+  const MeuApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +24,7 @@ class MeuApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E00C8)),
         useMaterial3: true,
       ),
-      home: telaInicial,
+      home: const SplashPage(),
     );
   }
 }
