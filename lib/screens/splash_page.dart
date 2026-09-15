@@ -18,7 +18,7 @@ class _SplashPageState extends State<SplashPage> {
   }
 
   Future<void> _verificarLogin() async {
-    // Aguarda 3 segundos para o usuario visualizar a splash
+
     await Future.delayed(const Duration(seconds: 3));
 
     final bool logado = await SharedPrefs().getUserStatus();
@@ -42,7 +42,7 @@ class _SplashPageState extends State<SplashPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Icone principal
+
             Container(
               width: 120,
               height: 120,
@@ -58,7 +58,7 @@ class _SplashPageState extends State<SplashPage> {
             ),
             const SizedBox(height: 24),
 
-            // Nome do app
+
             const Text(
               'DESPENSA\nINTELIGENTE',
               textAlign: TextAlign.center,
@@ -72,7 +72,6 @@ class _SplashPageState extends State<SplashPage> {
             ),
             const SizedBox(height: 48),
 
-            // Indicador de carregamento
             const CircularProgressIndicator(
               color: Colors.white,
             ),
