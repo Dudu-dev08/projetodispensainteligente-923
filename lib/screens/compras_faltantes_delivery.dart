@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
+import 'carrinho_delivery.dart';
+import 'mapa_destino_page.dart';
 import 'mercados_disponiveis.dart';
 import '../api/itens_compra_api.dart';
 import '../models/item_compra.dart';
+import '../provider/carrinho_compras_provider.dart';
+import '../utils/localizacao_helper.dart';
 
 class TelaComprasFaltantesDelivery extends StatefulWidget {
   const TelaComprasFaltantesDelivery({Key? key}) : super(key: key);
@@ -20,8 +26,39 @@ class _TelaComprasFaltantesDeliveryState extends State<TelaComprasFaltantesDeliv
     futureLista = _api.listarItensCompra();
   }
 
+  Future<void> _abrirMapaEntrega() async {
+    const String enderecoDestino = 'Av. Ceci Cunha, Centro, Arapiraca - AL';
+    try {
+      final dadosMapa = await LocalizacaoHelper.prepararMapaParaDestino(
+        nomeDestino: 'Centro de Distribuição Delivery',
+        enderecoDestino: enderecoDestino,
+        fallbackDestino: const LatLng(-9.7540, -36.6580),
+      );
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TelaMapaDestino(
+            tituloTela: 'ROTA DE ENTREGA',
+            nomeDestino: 'Centro de Distribuição Delivery',
+            enderecoDestino: enderecoDestino,
+            descricaoDestino: 'Base de saída dos entregadores para sua despensa.',
+            dadosMapa: dadosMapa,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final totalCarrinho = context.watch<CarrinhoComprasProvider>().itens.length;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -35,6 +72,27 @@ class _TelaComprasFaltantesDeliveryState extends State<TelaComprasFaltantesDeliv
           ],
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: 'Mapa de Entrega',
+            onPressed: _abrirMapaEntrega,
+            icon: const Icon(Icons.map_outlined, color: Colors.white),
+          ),
+          IconButton(
+            tooltip: 'Carrinho Delivery',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TelaCarrinhoDelivery()),
+              );
+            },
+            icon: Badge(
+              isLabelVisible: totalCarrinho > 0,
+              label: Text('$totalCarrinho'),
+              child: const Icon(Icons.shopping_cart, color: Colors.white),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -82,8 +140,8 @@ class _TelaComprasFaltantesDeliveryState extends State<TelaComprasFaltantesDeliv
                     final item = listaItens[index];
                     // Simula dados visuais para manter a estética
                     return _WidgetItemDelivery(
-                      nome: item.nome,
-                      preco: 'Qtd: ${item.quantidade}', 
+                      item: item,
+                      preco: 'Qtd: ${item.quantidade}',
                       status: 'URGENTE',
                       corStatus: Colors.red,
                     );
@@ -107,21 +165,22 @@ class _TelaComprasFaltantesDeliveryState extends State<TelaComprasFaltantesDeliv
 }
 
 class _WidgetItemDelivery extends StatelessWidget {
-  final String nome;
+  final ItemCompra item;
   final String preco;
   final String status;
   final Color corStatus;
 
   const _WidgetItemDelivery({
-    Key? key,
-    required this.nome,
+    required this.item,
     required this.preco,
     required this.status,
     required this.corStatus,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
+    final noCarrinho = context.watch<CarrinhoComprasProvider>().estaNoCarrinho(item);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: const BoxDecoration(
@@ -139,7 +198,7 @@ class _WidgetItemDelivery extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nome, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(item.nome, style: const TextStyle(fontWeight: FontWeight.bold)),
                 Text(preco, style: const TextStyle(color: Colors.grey, fontSize: 12)),
               ],
             ),
@@ -155,20 +214,33 @@ class _WidgetItemDelivery extends StatelessWidget {
           const SizedBox(width: 8),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E00C8),
+              backgroundColor: noCarrinho ? Colors.green : const Color(0xFF1E00C8),
               minimumSize: const Size(60, 30),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () {
+              final provider = context.read<CarrinhoComprasProvider>();
+              if (noCarrinho) {
+                provider.removerItem(item);
+              } else {
+                provider.adicionarItem(item);
+              }
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Item adicionado ao seu carrinho virtual!'),
-                  duration: Duration(seconds: 1),
+                SnackBar(
+                  content: Text(
+                    noCarrinho
+                        ? '${item.nome} removido do carrinho!'
+                        : '${item.nome} adicionado ao carrinho!',
+                  ),
+                  duration: const Duration(seconds: 1),
                 ),
               );
             },
-            child: const Text('COMPRAR', style: TextStyle(color: Colors.white, fontSize: 12)),
+            child: Text(
+              noCarrinho ? 'NO CARRINHO' : 'COMPRAR',
+              style: const TextStyle(color: Colors.white, fontSize: 11),
+            ),
           )
         ],
       ),

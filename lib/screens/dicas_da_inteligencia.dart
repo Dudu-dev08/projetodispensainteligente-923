@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
 import '../api/receita_api.dart';
 import '../models/receita.dart';
+import '../provider/receitas_salvas_provider.dart';
+import '../utils/localizacao_helper.dart';
+import 'mapa_destino_page.dart';
+import 'receitas_salvas.dart';
 
 class TelaDicasDaInteligencia extends StatefulWidget {
   const TelaDicasDaInteligencia({Key? key}) : super(key: key);
@@ -19,8 +25,39 @@ class _TelaDicasDaInteligenciaState extends State<TelaDicasDaInteligencia> {
     futureReceitas = _api.buscarReceitasPorIngrediente('chicken');
   }
 
+  Future<void> _abrirMapaHortifruti() async {
+    const String enderecoDestino = 'Mercado Público Municipal, Arapiraca - AL';
+    try {
+      final dadosMapa = await LocalizacaoHelper.prepararMapaParaDestino(
+        nomeDestino: 'Hortifrúti e Feira Livre',
+        enderecoDestino: enderecoDestino,
+        fallbackDestino: const LatLng(-9.7510, -36.6595),
+      );
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TelaMapaDestino(
+            tituloTela: 'HORTIFRÚTIS PRÓXIMOS',
+            nomeDestino: 'Hortifrúti e Feira Livre',
+            enderecoDestino: enderecoDestino,
+            descricaoDestino: 'Encontre ingredientes frescos para suas receitas sugeridas.',
+            dadosMapa: dadosMapa,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final totalSalvas = context.watch<ReceitasSalvasProvider>().receitasSalvas.length;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -33,6 +70,27 @@ class _TelaDicasDaInteligenciaState extends State<TelaDicasDaInteligencia> {
           ],
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: 'Hortifrútis Próximos',
+            onPressed: _abrirMapaHortifruti,
+            icon: const Icon(Icons.map_outlined, color: Colors.white),
+          ),
+          IconButton(
+            tooltip: 'Receitas Salvas',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TelaReceitasSalvas()),
+              );
+            },
+            icon: Badge(
+              isLabelVisible: totalSalvas > 0,
+              label: Text('$totalSalvas'),
+              child: const Icon(Icons.bookmark, color: Colors.white),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -122,6 +180,8 @@ class _TelaDicasDaInteligenciaState extends State<TelaDicasDaInteligencia> {
   }
 
   Widget _construirCardReceita(Receita receita) {
+    final salva = context.watch<ReceitasSalvasProvider>().isSalva(receita);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -134,10 +194,22 @@ class _TelaDicasDaInteligenciaState extends State<TelaDicasDaInteligencia> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(Icons.restaurant, color: Color(0xFF1E00C8)),
-              SizedBox(width: 8),
-              Text('Receita Sugerida!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E00C8))),
+            children: [
+              const Icon(Icons.restaurant, color: Color(0xFF1E00C8)),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('Receita Sugerida!', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E00C8))),
+              ),
+              IconButton(
+                tooltip: salva ? 'Remover dos salvos' : 'Salvar receita',
+                onPressed: () {
+                  context.read<ReceitasSalvasProvider>().toggleReceita(receita);
+                },
+                icon: Icon(
+                  salva ? Icons.bookmark : Icons.bookmark_border,
+                  color: const Color(0xFF1E00C8),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'provider/alimentos_selecionados_provider.dart';
+import 'provider/carrinho_compras_provider.dart';
+import 'provider/mercados_favoritos_provider.dart';
+import 'provider/receitas_salvas_provider.dart';
 import 'screens/inicio_painel.dart';
 import 'screens/listagem_alimentos.dart';
 import 'screens/colocar_novo_produto.dart';
@@ -9,7 +13,17 @@ import 'screens/splash_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MeuApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => MercadosFavoritosProvider()),
+        ChangeNotifierProvider(create: (_) => AlimentosSelecionadosProvider()),
+        ChangeNotifierProvider(create: (_) => CarrinhoComprasProvider()),
+        ChangeNotifierProvider(create: (_) => ReceitasSalvasProvider()),
+      ],
+      child: const MeuApp(),
+    ),
+  );
 }
 
 class MeuApp extends StatelessWidget {

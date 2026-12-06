@@ -10,21 +10,21 @@ class TelaLerCodigoBarras extends StatefulWidget {
 }
 
 class _TelaLerCodigoBarrasState extends State<TelaLerCodigoBarras> {
-  final ProdutoBarrasApi _api = ProdutoBarrasApi();
-  final TextEditingController _codigoController = TextEditingController();
+  final ProdutoBarrasApi _api = ProdutoBarrasApi(); //instância da Api
+  final TextEditingController _codigoController = TextEditingController(); //abre a caixa de texto manual
   ProdutoBarras? _produto;
   bool _carregando = false;
   String? _erro;
 
   Future<void> _buscarProduto(String codigo) async {
     if (codigo.isEmpty) return;
-    setState(() {
+    setState(() {  //define os estados das variáveis
       _carregando = true;
       _erro = null;
       _produto = null;
     });
     try {
-      final produto = await _api.buscarPorCodigoBarras(codigo);
+      final produto = await _api.buscarPorCodigoBarras(codigo); //espera a api buscar o dado
       setState(() {
         _carregando = false;
         if (produto != null) {

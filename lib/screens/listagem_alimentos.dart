@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:provider/provider.dart';
+import 'alimentos_selecionados.dart';
 import 'compras_faltantes_delivery.dart';
+import 'mapa_destino_page.dart';
 import '../api/alimentos_api.dart';
 import '../models/alimento.dart';
+import '../provider/alimentos_selecionados_provider.dart';
+import '../utils/localizacao_helper.dart';
 
 class TelaListagemAlimentos extends StatefulWidget {
   const TelaListagemAlimentos({Key? key}) : super(key: key);
@@ -20,8 +26,40 @@ class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
     futureLista = _api.listarAlimentos();
   }
 
+  Future<void> _abrirMapaDoacao() async {
+    const String enderecoDestino = 'Rua Marechal Floriano Peixoto, Centro, Arapiraca - AL';
+    try {
+      final dadosMapa = await LocalizacaoHelper.prepararMapaParaDestino(
+        nomeDestino: 'Ponto de Doação de Alimentos',
+        enderecoDestino: enderecoDestino,
+        fallbackDestino: const LatLng(-9.7525, -36.6611),
+      );
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TelaMapaDestino(
+            tituloTela: 'PONTO DE DOAÇÃO',
+            nomeDestino: 'Ponto de Doação de Alimentos',
+            enderecoDestino: enderecoDestino,
+            descricaoDestino: 'Doe alimentos próximos do vencimento para evitar desperdício.',
+            dadosMapa: dadosMapa,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final totalSelecionados =
+        context.watch<AlimentosSelecionadosProvider>().selecionados.length;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -30,6 +68,27 @@ class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text('LISTA DE ALIMENTOS', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: 'Mapa de Doação',
+            onPressed: _abrirMapaDoacao,
+            icon: const Icon(Icons.map_outlined, color: Colors.white),
+          ),
+          IconButton(
+            tooltip: 'Alimentos Selecionados',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TelaAlimentosSelecionados()),
+              );
+            },
+            icon: Badge(
+              isLabelVisible: totalSelecionados > 0,
+              label: Text('$totalSelecionados'),
+              child: const Icon(Icons.checklist, color: Colors.white),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -80,7 +139,7 @@ class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
                     }
 
                     return _construirItemLista(
-                      alimento.nome,
+                      alimento,
                       '${alimento.status}\nVENCE EM ${alimento.validade}',
                       corFundo,
                       corTexto: corTexto,
@@ -106,7 +165,9 @@ class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
     );
   }
 
-  Widget _construirItemLista(String titulo, String subtitulo, Color corFundo, {Color corTexto = Colors.white}) {
+  Widget _construirItemLista(Alimento alimento, String subtitulo, Color corFundo, {Color corTexto = Colors.white}) {
+    final bool selecionado = context.watch<AlimentosSelecionadosProvider>().isSelecionado(alimento);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -122,7 +183,7 @@ class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(titulo, style: TextStyle(color: corTexto, fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text(alimento.nome, style: TextStyle(color: corTexto, fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerRight,
@@ -136,12 +197,20 @@ class _TelaListagemAlimentosState extends State<TelaListagemAlimentos> {
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: Colors.black26),
+            InkWell(
+              onTap: () {
+                context.read<AlimentosSelecionadosProvider>().toggleAlimento(alimento);
+              },
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: Colors.black26),
+                ),
+                child: selecionado
+                    ? const Icon(Icons.check, size: 18, color: Color(0xFF1E00C8))
+                    : null,
               ),
             ),
           ],

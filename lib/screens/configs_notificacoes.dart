@@ -3,6 +3,8 @@ import '../dao/notificacao_dao.dart'; //comunicacao com banco de dados
 import '../models/notificacao.dart'; //modelo de notificacao
 import '../shared_prefs/shared_prefs.dart';
 import 'tela_login.dart';
+import '../api/dica_do_dia_api.dart';
+import '../models/dica_do_dia.dart';
 
 
 class TelaConfigsNotificacoes extends StatefulWidget { //tela dinâmica
@@ -20,10 +22,20 @@ class _TelaConfigsNotificacoesEstado extends State<TelaConfigsNotificacoes> {
   final NotificacaoDao _dao = NotificacaoDao(); //ponte com banco de dados; final = permanente
   List<Notificacao> _notificacoes = [];
 
+  final DicaDoDiaApi _dicaApi = DicaDoDiaApi();
+  Future<DicaDoDia?>? _futureDica;
+
   @override
   void initState() {
     super.initState();
     _carregarNotificacoes(); //chama funcao
+    _carregarDica();
+  }
+
+  void _carregarDica() {
+    setState(() {
+      _futureDica = _dicaApi.buscarDicaAleatoria();
+    });
   }
 
   void _carregarNotificacoes() async { //cria funcao; modo assincrono
@@ -69,6 +81,63 @@ class _TelaConfigsNotificacoesEstado extends State<TelaConfigsNotificacoes> {
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black54, fontSize: 12),
             ),
+            const SizedBox(height: 20),
+
+            // Card da Dica do Dia
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF3E0),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.orange.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: const [
+                      Icon(Icons.lightbulb_outline, color: Colors.orange),
+                      SizedBox(width: 8),
+                      Text('DICA DO DIA', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.orange)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<DicaDoDia?>(
+                    future: _futureDica,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Colors.orange));
+                      }
+                      if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
+                        return const Text(
+                          'Não foi possível carregar a dica. Tente novamente.',
+                          style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                        );
+                      }
+                      return Text(
+                        '"${snapshot.data!.conselho}"',
+                        style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic, color: Colors.black87),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _carregarDica,
+                      icon: const Icon(Icons.refresh, size: 16, color: Colors.orange),
+                      label: const Text('Nova dica', style: TextStyle(fontSize: 12, color: Colors.orange)),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(50, 30),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  )
+                ],
+              ),
+            ),
+            
             const SizedBox(height: 20),
             const Divider(thickness: 1.5),
             const SizedBox(height: 10),

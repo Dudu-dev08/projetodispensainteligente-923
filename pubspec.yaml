@@ -38,6 +38,10 @@ dependencies:
   path: ^1.9.1
   shared_preferences: ^2.3.5
   dio: ^5.11.1
+  geocoding: ^5.0.1
+  google_maps_flutter: ^2.20.1
+  provider: ^6.1.5+1
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:
